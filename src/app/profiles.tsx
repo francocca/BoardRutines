@@ -1,17 +1,19 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
-import { Child, useAppStore } from '@/store/useAppStore';
+import { Child, Role, useAppStore } from '@/store/useAppStore';
 
 export default function ProfilesScreen() {
   const router = useRouter();
   const children = useAppStore((state) => state.children);
   const selectChild = useAppStore((state) => state.selectChild);
+  const [role, setRole] = useState<Role>('child');
 
   const handleSelect = (child: Child) => {
-    selectChild(child.id);
+    selectChild(child.id, role);
     router.push('/home');
   };
 
@@ -19,6 +21,23 @@ export default function ProfilesScreen() {
     <SafeAreaView style={styles.container}>
       <Text style={styles.title}>¿Quién eres? 👋</Text>
       <Text style={styles.subtitle}>Elige tu perfil para ver tus rutinas</Text>
+
+      <View style={styles.roleToggle}>
+        <Pressable
+          style={[styles.roleOption, role === 'child' && styles.roleOptionActive]}
+          onPress={() => setRole('child')}
+        >
+          <Text style={[styles.roleText, role === 'child' && styles.roleTextActive]}>🧒 Niño/a</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.roleOption, role === 'parent' && styles.roleOptionActive]}
+          onPress={() => setRole('parent')}
+        >
+          <Text style={[styles.roleText, role === 'parent' && styles.roleTextActive]}>
+            👨‍👩‍👧 Papá o mamá
+          </Text>
+        </Pressable>
+      </View>
 
       <FlatList
         data={children}
@@ -61,7 +80,33 @@ const styles = StyleSheet.create({
     color: Palette.navySoft,
     textAlign: 'center',
     marginTop: Spacing.one,
+    marginBottom: Spacing.four,
+  },
+  roleToggle: {
+    flexDirection: 'row',
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Palette.border,
+    padding: Spacing.half,
     marginBottom: Spacing.five,
+  },
+  roleOption: {
+    flex: 1,
+    paddingVertical: Spacing.two,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+  },
+  roleOptionActive: {
+    backgroundColor: Palette.primary,
+  },
+  roleText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Palette.navySoft,
+  },
+  roleTextActive: {
+    color: Palette.surface,
   },
   list: {
     gap: Spacing.three,

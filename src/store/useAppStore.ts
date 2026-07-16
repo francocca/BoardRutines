@@ -21,12 +21,15 @@ export type Routine = {
   completedToday: boolean;
 };
 
+export type Role = 'parent' | 'child';
+
 type AppState = {
   children: Child[];
   routines: Routine[];
   activeChildId: string | null;
+  activeRole: Role | null;
 
-  selectChild: (childId: string) => void;
+  selectChild: (childId: string, role: Role) => void;
   addRoutine: (routine: Omit<Routine, 'id' | 'completedToday'>) => void;
   toggleRoutineCompleted: (routineId: string) => void;
 };
@@ -51,8 +54,9 @@ export const useAppStore = create<AppState>((set) => ({
   children: initialChildren,
   routines: initialRoutines,
   activeChildId: null,
+  activeRole: null,
 
-  selectChild: (childId) => set({ activeChildId: childId }),
+  selectChild: (childId, role) => set({ activeChildId: childId, activeRole: role }),
 
   addRoutine: (routine) =>
     set((state) => ({

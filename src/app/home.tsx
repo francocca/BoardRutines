@@ -11,9 +11,11 @@ import { useAppStore } from '@/store/useAppStore';
 export default function HomeScreen() {
   const router = useRouter();
   const activeChildId = useAppStore((state) => state.activeChildId);
+  const activeRole = useAppStore((state) => state.activeRole);
   const children = useAppStore((state) => state.children);
   const routines = useAppStore((state) => state.routines);
   const toggleRoutineCompleted = useAppStore((state) => state.toggleRoutineCompleted);
+  const isParent = activeRole === 'parent';
 
   const activeChild = children.find((c) => c.id === activeChildId) ?? children[0];
 
@@ -41,8 +43,15 @@ export default function HomeScreen() {
           </Pressable>
         </View>
         <Text style={styles.title}>⭐ Mi Tablero de Rutinas ⭐</Text>
-        <View style={styles.starsBadge}>
-          <Text style={styles.starsText}>⭐ {activeChild.stars} estrellas</Text>
+        <View style={styles.badgeRow}>
+          <View style={styles.starsBadge}>
+            <Text style={styles.starsText}>⭐ {activeChild.stars} estrellas</Text>
+          </View>
+          <View style={styles.roleBadge}>
+            <Text style={styles.roleBadgeText}>
+              {isParent ? '👨‍👩‍👧 Modo papá/mamá' : '🧒 Modo niño/a'}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -64,12 +73,14 @@ export default function HomeScreen() {
         />
       </View>
 
-      <Pressable
-        style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
-        onPress={() => router.push('/create-routine')}
-      >
-        <Text style={styles.fabText}>+</Text>
-      </Pressable>
+      {isParent && (
+        <Pressable
+          style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+          onPress={() => router.push('/create-routine')}
+        >
+          <Text style={styles.fabText}>+</Text>
+        </Pressable>
+      )}
     </SafeAreaView>
   );
 }
@@ -108,8 +119,12 @@ const styles = StyleSheet.create({
     color: Palette.navy,
     textAlign: 'center',
   },
-  starsBadge: {
+  badgeRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
     marginTop: Spacing.two,
+  },
+  starsBadge: {
     backgroundColor: Palette.yellow.soft,
     borderRadius: Radius.pill,
     paddingVertical: Spacing.one,
@@ -119,6 +134,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: Palette.navy,
+  },
+  roleBadge: {
+    backgroundColor: Palette.border,
+    borderRadius: Radius.pill,
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.three,
+  },
+  roleBadgeText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Palette.navySoft,
   },
   body: {
     flex: 1,

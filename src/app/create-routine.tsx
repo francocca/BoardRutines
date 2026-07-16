@@ -1,7 +1,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -27,6 +27,7 @@ function formatTime(date: Date) {
 export default function CreateRoutineScreen() {
   const router = useRouter();
   const activeChildId = useAppStore((state) => state.activeChildId);
+  const activeRole = useAppStore((state) => state.activeRole);
   const addRoutine = useAppStore((state) => state.addRoutine);
 
   const [name, setName] = useState('');
@@ -34,6 +35,16 @@ export default function CreateRoutineScreen() {
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [color, setColor] = useState<RoutineColorKey>('yellow');
   const [photoUri, setPhotoUri] = useState<string | undefined>();
+
+  useEffect(() => {
+    if (activeRole !== 'parent') {
+      router.replace('/home');
+    }
+  }, [activeRole, router]);
+
+  if (activeRole !== 'parent') {
+    return null;
+  }
 
   const handlePickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
