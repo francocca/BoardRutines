@@ -31,6 +31,11 @@ type AppState = {
 
   selectChild: (childId: string, role: Role) => void;
   addRoutine: (routine: Omit<Routine, 'id' | 'completedToday'>) => void;
+  updateRoutine: (
+    routineId: string,
+    changes: Partial<Pick<Routine, 'name' | 'time' | 'color' | 'photoUri'>>
+  ) => void;
+  deleteRoutine: (routineId: string) => void;
   toggleRoutineCompleted: (routineId: string) => void;
 };
 
@@ -64,6 +69,16 @@ export const useAppStore = create<AppState>((set) => ({
         ...state.routines,
         { ...routine, id: `r-${Date.now()}`, completedToday: false },
       ],
+    })),
+
+  updateRoutine: (routineId, changes) =>
+    set((state) => ({
+      routines: state.routines.map((r) => (r.id === routineId ? { ...r, ...changes } : r)),
+    })),
+
+  deleteRoutine: (routineId) =>
+    set((state) => ({
+      routines: state.routines.filter((r) => r.id !== routineId),
     })),
 
   toggleRoutineCompleted: (routineId) =>

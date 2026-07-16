@@ -1,10 +1,12 @@
+import { useRouter } from 'expo-router';
 import { MotiView } from 'moti';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Swipeable } from 'react-native-gesture-handler';
 
 import { Celebration } from '@/components/Celebration';
 import { Palette, Radius, Spacing } from '@/constants/theme';
-import { Routine } from '@/store/useAppStore';
+import { Routine, useAppStore } from '@/store/useAppStore';
 
 const CELEBRATION_DURATION = 900;
 
@@ -14,7 +16,11 @@ type Props = {
 };
 
 export function RoutineRow({ routine, onToggle }: Props) {
+  const router = useRouter();
   const colors = Palette[routine.color];
+  const activeRole = useAppStore((state) => state.activeRole);
+  const deleteRoutine = useAppStore((state) => state.deleteRoutine);
+  const isParent = activeRole === 'parent';
   const [celebration, setCelebration] = useState({ visible: false, burstId: 0 });
   const hideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -33,8 +39,22 @@ export function RoutineRow({ routine, onToggle }: Props) {
     onToggle();
   };
 
-  return (
-    <View style={styles.row}>
+  const handleDelete = () => {
+    Alert.alert('Eliminar rutina', `¿Quieres eliminar "${routine.name}"?`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Eliminar', style: 'destructive', onPress: () => deleteRoutine(routine.id) },
+    ]);
+  };
+
+  const rowContent = (
+    <Pressable
+      onPress={
+        isParent
+          ? () => router.push({ pathname: '/edit-routine', params: { id: routine.id } })
+          : undefined
+      }
+      style={styles.row}
+    >
       <Celebration visible={celebration.visible} burstId={celebration.burstId} />
       <View style={[styles.timeBadge, { backgroundColor: colors.soft }]}>
         <Text style={styles.timeText}>{routine.time}</Text>
@@ -68,18 +88,39 @@ export function RoutineRow({ routine, onToggle }: Props) {
           {routine.completedToday && <Text style={styles.checkMark}>✓</Text>}
         </MotiView>
       </Pressable>
+    </Pressable>
+  );
+
+  return (
+    <View style={styles.itemWrapper}>
+      {isParent ? (
+        <Swipeable
+          renderRightActions={() => (
+            <Pressable style={styles.deleteAction} onPress={handleDelete}>
+              <Text style={styles.deleteIcon}>🗑️</Text>
+            </Pressable>
+          )}
+          overshootRight={false}
+        >
+          {rowContent}
+        </Swipeable>
+      ) : (
+        rowContent
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  itemWrapper: {
+    marginBottom: Spacing.two,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Palette.surface,
     borderRadius: Radius.large,
     padding: Spacing.two,
-    marginBottom: Spacing.two,
     gap: Spacing.two,
     borderWidth: 1,
     borderColor: Palette.border,
@@ -129,5 +170,16 @@ const styles = StyleSheet.create({
     color: Palette.surface,
     fontSize: 16,
     fontWeight: '800',
+  },
+  deleteAction: {
+    width: 72,
+    marginLeft: Spacing.two,
+    borderRadius: Radius.large,
+    backgroundColor: '#E5484D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteIcon: {
+    fontSize: 26,
   },
 });
