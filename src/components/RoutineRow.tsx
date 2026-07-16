@@ -1,8 +1,12 @@
 import { MotiView } from 'moti';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Celebration } from '@/components/Celebration';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { Routine } from '@/store/useAppStore';
+
+const CELEBRATION_DURATION = 900;
 
 type Props = {
   routine: Routine;
@@ -11,9 +15,27 @@ type Props = {
 
 export function RoutineRow({ routine, onToggle }: Props) {
   const colors = Palette[routine.color];
+  const [celebration, setCelebration] = useState({ visible: false, burstId: 0 });
+  const hideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (hideTimeout.current) clearTimeout(hideTimeout.current);
+  }, []);
+
+  const handleToggle = () => {
+    if (!routine.completedToday) {
+      if (hideTimeout.current) clearTimeout(hideTimeout.current);
+      setCelebration((prev) => ({ visible: true, burstId: prev.burstId + 1 }));
+      hideTimeout.current = setTimeout(() => {
+        setCelebration((prev) => ({ ...prev, visible: false }));
+      }, CELEBRATION_DURATION);
+    }
+    onToggle();
+  };
 
   return (
     <View style={styles.row}>
+      <Celebration visible={celebration.visible} burstId={celebration.burstId} />
       <View style={[styles.timeBadge, { backgroundColor: colors.soft }]}>
         <Text style={styles.timeText}>{routine.time}</Text>
       </View>
@@ -30,7 +52,7 @@ export function RoutineRow({ routine, onToggle }: Props) {
         {routine.name}
       </Text>
 
-      <Pressable onPress={onToggle} hitSlop={10}>
+      <Pressable onPress={handleToggle} hitSlop={10}>
         <MotiView
           from={{ scale: 0.8 }}
           animate={{ scale: 1 }}
