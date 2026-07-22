@@ -1,11 +1,18 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+  const initializing = useAuthStore((state) => state.initializing);
+
+  const handlePress = () => {
+    router.push(user ? '/profiles' : '/login');
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -15,12 +22,16 @@ export default function WelcomeScreen() {
         <Text style={styles.subtitle}>¡Pequeños pasos, grandes logros! 💙</Text>
       </View>
 
-      <Pressable
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-        onPress={() => router.push('/profiles')}
-      >
-        <Text style={styles.buttonText}>Comenzar</Text>
-      </Pressable>
+      {initializing ? (
+        <ActivityIndicator color={Palette.primary} />
+      ) : (
+        <Pressable
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+          onPress={handlePress}
+        >
+          <Text style={styles.buttonText}>Comenzar</Text>
+        </Pressable>
+      )}
     </SafeAreaView>
   );
 }

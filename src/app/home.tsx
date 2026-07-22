@@ -1,3 +1,4 @@
+import { getAuth, signOut } from '@react-native-firebase/auth';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -15,7 +16,14 @@ export default function HomeScreen() {
   const children = useAppStore((state) => state.children);
   const routines = useAppStore((state) => state.routines);
   const toggleRoutineCompleted = useAppStore((state) => state.toggleRoutineCompleted);
+  const resetSession = useAppStore((state) => state.resetSession);
   const isParent = activeRole === 'parent';
+
+  const handleLogout = async () => {
+    await signOut(getAuth());
+    resetSession();
+    router.replace('/');
+  };
 
   const activeChild = children.find((c) => c.id === activeChildId) ?? children[0];
 
@@ -38,9 +46,16 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <Text style={styles.greeting}>¡Hola, {activeChild.name}! {activeChild.emoji}</Text>
-          <Pressable onPress={() => router.push('/profiles')}>
-            <Text style={styles.switchProfile}>Cambiar perfil</Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable onPress={() => router.push('/profiles')}>
+              <Text style={styles.switchProfile}>Cambiar perfil</Text>
+            </Pressable>
+            {isParent && (
+              <Pressable onPress={handleLogout}>
+                <Text style={styles.logout}>Cerrar sesión</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
         <Text style={styles.title}>⭐ Mi Tablero de Rutinas ⭐</Text>
         <View style={styles.badgeRow}>
@@ -108,9 +123,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Palette.navy,
   },
+  headerActions: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
   switchProfile: {
     fontSize: 13,
     color: Palette.primary,
+    fontWeight: '600',
+  },
+  logout: {
+    fontSize: 13,
+    color: '#E5484D',
     fontWeight: '600',
   },
   title: {

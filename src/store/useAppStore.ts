@@ -37,6 +37,7 @@ type AppState = {
   ) => void;
   deleteRoutine: (routineId: string) => void;
   toggleRoutineCompleted: (routineId: string) => void;
+  resetSession: () => void;
 };
 
 const initialChildren: Child[] = [
@@ -98,4 +99,6 @@ export const useAppStore = create<AppState>((set) => ({
         ),
       };
     }),
+
+  resetSession: () => set({ activeChildId: null, activeRole: null }),
 }));
