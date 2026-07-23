@@ -6,22 +6,23 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RoutineForm } from '@/components/RoutineForm';
 import { Palette, Spacing } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
+import { useAuthStore } from '@/store/useAuthStore';
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 export default function CreateRoutineScreen() {
   const router = useRouter();
   const activeChildId = useAppStore((state) => state.activeChildId);
-  const activeRole = useAppStore((state) => state.activeRole);
+  const role = useAuthStore((state) => state.role);
   const addRoutine = useAppStore((state) => state.addRoutine);
 
   useEffect(() => {
-    if (activeRole !== 'parent') {
+    if (role !== 'parent') {
       router.replace('/home');
     }
-  }, [activeRole, router]);
+  }, [role, router]);
 
-  if (activeRole !== 'parent') {
+  if (role !== 'parent') {
     return null;
   }
 

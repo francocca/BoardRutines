@@ -7,6 +7,7 @@ import { Swipeable } from 'react-native-gesture-handler';
 import { Celebration } from '@/components/Celebration';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { Routine, useAppStore } from '@/store/useAppStore';
+import { useAuthStore } from '@/store/useAuthStore';
 
 const CELEBRATION_DURATION = 900;
 
@@ -18,9 +19,9 @@ type Props = {
 export function RoutineRow({ routine, onToggle }: Props) {
   const router = useRouter();
   const colors = Palette[routine.color];
-  const activeRole = useAppStore((state) => state.activeRole);
+  const role = useAuthStore((state) => state.role);
   const deleteRoutine = useAppStore((state) => state.deleteRoutine);
-  const isParent = activeRole === 'parent';
+  const isParent = role === 'parent';
   const [celebration, setCelebration] = useState({ visible: false, burstId: 0 });
   const hideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 

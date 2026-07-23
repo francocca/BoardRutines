@@ -6,15 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RoutineForm } from '@/components/RoutineForm';
 import { Palette, Spacing } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function EditRoutineScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const activeRole = useAppStore((state) => state.activeRole);
+  const role = useAuthStore((state) => state.role);
   const routine = useAppStore((state) => state.routines.find((r) => r.id === id));
   const updateRoutine = useAppStore((state) => state.updateRoutine);
 
-  const canEdit = activeRole === 'parent' && !!routine;
+  const canEdit = role === 'parent' && !!routine;
 
   useEffect(() => {
     if (!canEdit) {

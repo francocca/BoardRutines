@@ -5,10 +5,12 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Palette } from '@/constants/theme';
+import { getFamilyMember } from '@/lib/family';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export default function RootLayout() {
   const setUser = useAuthStore((state) => state.setUser);
+  const setFamilyMember = useAuthStore((state) => state.setFamilyMember);
 
   useEffect(() => {
     const auth = getAuth();
@@ -19,11 +21,25 @@ export default function RootLayout() {
     signOut(auth)
       .catch(() => {})
       .finally(() => {
-        unsubscribe = onAuthStateChanged(auth, setUser);
+        unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+          setUser(firebaseUser);
+
+          if (!firebaseUser) {
+            setFamilyMember(null, null);
+            return;
+          }
+
+          try {
+            const member = await getFamilyMember(firebaseUser.uid);
+            setFamilyMember(member?.role ?? null, member?.familyId ?? null);
+          } catch {
+            setFamilyMember(null, null);
+          }
+        });
       });
 
     return () => unsubscribe?.();
-  }, [setUser]);
+  }, [setUser, setFamilyMember]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -37,6 +53,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="register" />
         <Stack.Screen name="profiles" />
+        <Stack.Screen name="add-child" options={{ presentation: 'modal' }} />
         <Stack.Screen name="home" />
         <Stack.Screen
           name="create-routine"

@@ -6,9 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getAuthErrorMessage } from '@/lib/authErrors';
 import { Palette, Radius, Spacing } from '@/constants/theme';
+import { createParentFamily } from '@/lib/family';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const setFamilyMember = useAuthStore((state) => state.setFamilyMember);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -25,7 +28,12 @@ export default function RegisterScreen() {
 
     setLoading(true);
     try {
-      await createUserWithEmailAndPassword(getAuth(), email.trim(), password);
+      const credential = await createUserWithEmailAndPassword(getAuth(), email.trim(), password);
+      await createParentFamily(credential.user.uid);
+      // Set this directly instead of relying solely on the root layout's
+      // onAuthStateChanged fetch, which can race and read the doc before
+      // createParentFamily above has finished writing it.
+      setFamilyMember('parent', credential.user.uid);
       router.replace('/profiles');
     } catch (err) {
       setError(getAuthErrorMessage(err));

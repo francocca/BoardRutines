@@ -8,16 +8,17 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { RoutineRow } from '@/components/RoutineRow';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function HomeScreen() {
   const router = useRouter();
   const activeChildId = useAppStore((state) => state.activeChildId);
-  const activeRole = useAppStore((state) => state.activeRole);
+  const role = useAuthStore((state) => state.role);
   const children = useAppStore((state) => state.children);
   const routines = useAppStore((state) => state.routines);
   const toggleRoutineCompleted = useAppStore((state) => state.toggleRoutineCompleted);
   const resetSession = useAppStore((state) => state.resetSession);
-  const isParent = activeRole === 'parent';
+  const isParent = role === 'parent';
 
   const handleLogout = async () => {
     await signOut(getAuth());

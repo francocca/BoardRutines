@@ -21,15 +21,13 @@ export type Routine = {
   completedToday: boolean;
 };
 
-export type Role = 'parent' | 'child';
-
 type AppState = {
   children: Child[];
   routines: Routine[];
   activeChildId: string | null;
-  activeRole: Role | null;
 
-  selectChild: (childId: string, role: Role) => void;
+  selectChild: (childId: string) => void;
+  setFamilyChildren: (children: Omit<Child, 'stars'>[]) => void;
   addRoutine: (routine: Omit<Routine, 'id' | 'completedToday'>) => void;
   updateRoutine: (
     routineId: string,
@@ -40,29 +38,22 @@ type AppState = {
   resetSession: () => void;
 };
 
-const initialChildren: Child[] = [
-  { id: 'child-1', name: 'Sofía', emoji: '👧', color: 'pink', stars: 4 },
-  { id: 'child-2', name: 'Mateo', emoji: '👦', color: 'blue', stars: 2 },
-];
-
-const allDays = [0, 1, 2, 3, 4, 5, 6];
-
-const initialRoutines: Routine[] = [
-  { id: 'r1', childId: 'child-1', name: 'Despertarme', time: '07:00', color: 'yellow', days: allDays, completedToday: true },
-  { id: 'r2', childId: 'child-1', name: 'Cepillarme los dientes', time: '07:30', color: 'blue', days: allDays, completedToday: false },
-  { id: 'r3', childId: 'child-1', name: 'Desayunar', time: '08:00', color: 'green', days: allDays, completedToday: false },
-  { id: 'r4', childId: 'child-1', name: 'Preparar mi mochila', time: '08:30', color: 'purple', days: [1, 2, 3, 4, 5], completedToday: false },
-  { id: 'r5', childId: 'child-1', name: 'Ir al colegio', time: '09:00', color: 'pink', days: [1, 2, 3, 4, 5], completedToday: false },
-  { id: 'r6', childId: 'child-2', name: 'Despertarme', time: '07:15', color: 'teal', days: allDays, completedToday: false },
-];
-
 export const useAppStore = create<AppState>((set) => ({
-  children: initialChildren,
-  routines: initialRoutines,
+  children: [],
+  routines: [],
   activeChildId: null,
-  activeRole: null,
 
-  selectChild: (childId, role) => set({ activeChildId: childId, activeRole: role }),
+  selectChild: (childId) => set({ activeChildId: childId }),
+
+  // Merges the real family children (fetched from Firestore) into the local
+  // store, keeping each child's existing local stars/routines untouched.
+  setFamilyChildren: (familyChildren) =>
+    set((state) => {
+      const starsByChildId = new Map(state.children.map((c) => [c.id, c.stars]));
+      return {
+        children: familyChildren.map((c) => ({ ...c, stars: starsByChildId.get(c.id) ?? 0 })),
+      };
+    }),
 
   addRoutine: (routine) =>
     set((state) => ({
@@ -100,5 +91,5 @@ export const useAppStore = create<AppState>((set) => ({
       };
     }),
 
-  resetSession: () => set({ activeChildId: null, activeRole: null }),
+  resetSession: () => set({ activeChildId: null }),
 }));
