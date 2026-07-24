@@ -1,0 +1,68 @@
+@startuml BoardRutines_Flujo
+title BoardRutines — Flujo de autenticación, roles y tablero de rutinas
+
+actor "Papá/Mamá" as Parent
+actor "Niño/a" as Child
+participant "App (React Native)" as App
+participant "Firebase Auth" as Auth
+participant "App Firebase\nsecundaria" as SecondaryAuth
+participant "Firestore\n(familyMembers)" as Firestore
+participant "Zustand Store\n(useAppStore)" as Store
+
+== Registro de cuenta familiar (Papá/Mamá) ==
+Parent -> App: Ingresa correo y contraseña
+App -> Auth: createUserWithEmailAndPassword(email, pass)
+Auth --> App: uid
+App -> Firestore: setDoc(familyMembers/uid,\n{familyId: uid, role: "parent"})
+App -> App: setFamilyMember("parent", uid)
+App --> Parent: Navega a /profiles
+
+== Inicio de sesión (cualquier rol) ==
+Parent -> App: Ingresa correo y contraseña
+App -> Auth: signInWithEmailAndPassword(email, pass)
+Auth --> App: uid
+note over App: _layout.tsx fuerza signOut() al abrir\nla app y escucha onAuthStateChanged
+App -> Firestore: getDoc(familyMembers/uid)
+Firestore --> App: {familyId, role, name}
+App -> App: setFamilyMember(role, familyId)
+App --> Parent: Navega a /profiles
+
+== Agregar niño/a (solo rol parent) ==
+Parent -> App: Abre "Agregar niño/a" (nombre, correo, contraseña)
+App -> SecondaryAuth: initializeApp(options, "secondary-<timestamp>")
+App -> SecondaryAuth: createUserWithEmailAndPassword(email, pass)
+SecondaryAuth -> Auth: Crea el usuario\n(no afecta la sesión activa)
+Auth --> SecondaryAuth: childUid
+App -> SecondaryAuth: deleteApp(secondary)
+App -> Firestore: setDoc(familyMembers/childUid,\n{familyId, role: "child", name})
+App --> Parent: Vuelve a /profiles (sigue logeado como parent)
+
+== Selección de perfil ==
+Parent -> App: Entra/vuelve a /profiles (useFocusEffect)
+App -> Firestore: query(familyMembers,\nwhere familyId==X, role=="child")
+Firestore --> App: lista de niños
+App -> Store: setFamilyChildren(niños)
+Store --> App: children[] (con estrellas conservadas)
+App --> Parent: Muestra tarjetas de perfiles
+Child -> App: Toca su perfil
+App -> Store: selectChild(childId)
+App --> Child: Navega a /home
+
+== Tablero de rutinas (RoutineBoard) ==
+note over Store: Rutinas e imágenes (photoUri) viven\nsolo en memoria (Zustand) — no en Firestore aún
+Child -> App: Toca el nodo de la rutina actual
+App -> Store: toggleRoutineCompleted(routineId)
+Store --> App: rutina completada + estrellas +1
+App --> Child: Celebración + avatar camina/salta\nal siguiente nodo
+
+Parent -> App: Agregar rutina (create-routine)
+App -> Store: addRoutine({...})
+Store --> App: routines[] actualizado
+App --> Parent: Aparece un nodo nuevo en el tablero
+
+Parent -> App: Editar / eliminar rutina
+App -> Store: updateRoutine(...) / deleteRoutine(...)
+Store --> App: routines[] actualizado
+App --> Parent: Tablero se actualiza
+
+@enduml
