@@ -1,12 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RoutineForm } from '@/components/RoutineForm';
-import { Palette, Spacing } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
 import { useAuthStore } from '@/store/useAuthStore';
+import { styles } from '@/styles/edit-routine.styles';
 
 export default function EditRoutineScreen() {
   const router = useRouter();
@@ -49,20 +49,3 @@ export default function EditRoutineScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Palette.background,
-  },
-  content: {
-    padding: Spacing.four,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: Palette.navy,
-    marginBottom: Spacing.four,
-    textAlign: 'center',
-  },
-});

@@ -1,6 +1,7 @@
 import { AnimatePresence, MotiText, MotiView } from 'moti';
 import { useMemo } from 'react';
-import { StyleSheet } from 'react-native';
+
+import { styles } from './styles/Celebration.styles';
 
 const ANIMAL_FACES = ['🐶', '🐱', '🐰', '🐼', '🦊', '🐨', '🐸', '🐵'];
 const PARTICLE_EMOJIS = ['🎉', '✨', '⭐', '🌟', '🎊'];
@@ -69,23 +70,3 @@ export function Celebration({ visible, burstId }: Props) {
     </AnimatePresence>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-  },
-  particle: {
-    position: 'absolute',
-    fontSize: 20,
-  },
-  animal: {
-    fontSize: 40,
-  },
-});

@@ -1,13 +1,14 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { Palette } from '@/constants/theme';
 import { listFamilyChildren } from '@/lib/family';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Child, useAppStore } from '@/store/useAppStore';
+import { styles } from '@/styles/profiles.styles';
 
 export default function ProfilesScreen() {
   const router = useRouter();
@@ -99,89 +100,3 @@ export default function ProfilesScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Palette.background,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.five,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: Palette.navy,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 15,
-    color: Palette.navySoft,
-    textAlign: 'center',
-    marginTop: Spacing.one,
-    marginBottom: Spacing.five,
-  },
-  list: {
-    gap: Spacing.three,
-  },
-  loading: {
-    marginTop: Spacing.six,
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: Palette.navySoft,
-    marginTop: Spacing.five,
-  },
-  card: {
-    backgroundColor: Palette.surface,
-    borderRadius: Radius.large,
-    padding: Spacing.four,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Palette.border,
-  },
-  cardPressed: {
-    opacity: 0.8,
-  },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.two,
-  },
-  avatarEmoji: {
-    fontSize: 36,
-  },
-  name: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Palette.navy,
-  },
-  starsRow: {
-    marginTop: Spacing.one,
-  },
-  starsText: {
-    fontSize: 14,
-    color: Palette.navySoft,
-    fontWeight: '600',
-  },
-  addChildButton: {
-    borderRadius: Radius.pill,
-    borderWidth: 2,
-    borderColor: Palette.primary,
-    borderStyle: 'dashed',
-    paddingVertical: Spacing.three,
-    alignItems: 'center',
-    marginTop: Spacing.four,
-    marginBottom: Spacing.four,
-  },
-  addChildButtonPressed: {
-    opacity: 0.7,
-  },
-  addChildButtonText: {
-    color: Palette.primary,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-});
