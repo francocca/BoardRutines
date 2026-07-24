@@ -1,11 +1,11 @@
 import { getAuth, signOut } from '@react-native-firebase/auth';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProgressBar } from '@/components/ProgressBar';
-import { RoutineRow } from '@/components/RoutineRow';
+import { RoutineBoard } from '@/components/RoutineBoard';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { useAppStore } from '@/store/useAppStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -76,16 +76,10 @@ export default function HomeScreen() {
 
         <Text style={styles.sectionTitle}>MI DÍA ☀️</Text>
 
-        <FlatList
-          data={todaysRoutines}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <RoutineRow routine={item} onToggle={() => toggleRoutineCompleted(item.id)} />
-          )}
-          contentContainerStyle={styles.list}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>Aún no tienes rutinas. ¡Agrega la primera! 👇</Text>
-          }
+        <RoutineBoard
+          routines={todaysRoutines}
+          isParent={isParent}
+          onToggle={toggleRoutineCompleted}
         />
       </View>
 
@@ -180,14 +174,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Palette.navySoft,
     marginBottom: Spacing.two,
-  },
-  list: {
-    paddingBottom: Spacing.six,
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: Palette.navySoft,
-    marginTop: Spacing.five,
   },
   fab: {
     position: 'absolute',
