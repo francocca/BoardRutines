@@ -8,7 +8,7 @@ export const styles = StyleSheet.create({
     backgroundColor: Palette.background,
   },
   content: {
-    padding: Spacing.four,
+    paddingVertical: Spacing.four,
   },
   title: {
     fontSize: 20,

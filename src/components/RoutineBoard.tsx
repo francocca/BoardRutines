@@ -12,20 +12,11 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Celebration } from '@/components/Celebration';
-import { Palette } from '@/constants/theme';
+import { Palette, Radius } from '@/constants/theme';
+import { useScreenMetrics } from '@/hooks/useScreenMetrics';
 import { Routine, useAppStore } from '@/store/useAppStore';
 
-import {
-  BOARD_WIDTH,
-  BOTTOM_PAD,
-  COL_LEFT,
-  COL_RIGHT,
-  NODE_R,
-  NODE_SIZE,
-  ROW_HEIGHT,
-  TOP_PAD,
-  styles,
-} from './styles/RoutineBoard.styles';
+import { styles } from './styles/RoutineBoard.styles';
 
 type Props = {
   routines: Routine[];
@@ -33,15 +24,67 @@ type Props = {
   onToggle: (routineId: string) => void;
 };
 
-function nodeX(index: number) {
-  return index % 2 === 0 ? COL_LEFT : COL_RIGHT;
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
 }
 
-function nodeY(index: number) {
-  return TOP_PAD + index * ROW_HEIGHT;
+/**
+ * Todas las medidas del tablero (nodo, camino, tipografía, separaciones)
+ * se derivan del ancho real disponible, manteniendo las proporciones del
+ * diseño original (pensado para un nodo de 64px en un tablero de 300px).
+ * Nada de breakpoints fijos: en una pantalla más ancha, `boardWidth` crece
+ * y todo lo demás escala con `s` a partir de ahí.
+ */
+function computeSizes(availableWidth: number) {
+  const boardWidth = Math.max(240, availableWidth);
+  const nodeSize = clamp(boardWidth * (64 / 300), 56, 96);
+  const s = nodeSize / 64;
+  const nodeR = nodeSize / 2;
+  const margin = 56 * s;
+
+  return {
+    boardWidth,
+    nodeSize,
+    nodeR,
+    colLeft: margin,
+    colRight: boardWidth - margin,
+    rowHeight: 120 * s,
+    topPad: 56 * s,
+    bottomPad: 40 * s,
+    borderWidth: 4 * s,
+    glowInset: 12 * s,
+    glowExtra: 24 * s,
+    shineLeft: 8 * s,
+    shineTop: 6 * s,
+    shineW: 18 * s,
+    shineH: 12 * s,
+    shineRadius: 8 * s,
+    emojiSize: 26 * s,
+    badgeSize: 16 * s,
+    badgeOffset: -2 * s,
+    ribbonTop: nodeSize + 4 * s,
+    ribbonLeftOffset: -20 * s,
+    ribbonWidth: nodeSize + 40 * s,
+    ribbonRadius: Radius.small * s,
+    ribbonPaddingV: 3 * s,
+    ribbonTimeSize: 9 * s,
+    ribbonTextSize: 10 * s,
+    ribbonTextMaxWidth: nodeSize + 32 * s,
+    actionsTop: -10 * s,
+    actionsLeft: -10 * s,
+    actionsGap: 4 * s,
+    actionButtonSize: 24 * s,
+    actionButtonBorderWidth: 1 * s,
+    actionIconSize: 12 * s,
+    avatarFontSize: 40 * s,
+    avatarLift: 24 * s,
+    pathStrokeOuter: 14 * s,
+    pathStrokeInner: 7 * s,
+    pathDash: `${2 * s} ${16 * s}`,
+  };
 }
 
-function buildPathD(count: number) {
+function buildPathD(count: number, nodeX: (index: number) => number, nodeY: (index: number) => number) {
   if (count < 2) return '';
   let d = `M ${nodeX(0)} ${nodeY(0)}`;
   for (let i = 1; i < count; i++) {
@@ -62,6 +105,13 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   const [celebration, setCelebration] = useState({ routineId: '', burstId: 0 });
   const hideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const { width: windowWidth, gutter } = useScreenMetrics();
+  const sizes = useMemo(() => computeSizes(windowWidth - gutter * 2), [windowWidth, gutter]);
+  const { boardWidth, nodeR, colLeft, colRight, topPad, rowHeight, bottomPad } = sizes;
+
+  const nodeX = (index: number) => (index % 2 === 0 ? colLeft : colRight);
+  const nodeY = (index: number) => topPad + index * rowHeight;
+
   useEffect(() => () => {
     if (hideTimeout.current) clearTimeout(hideTimeout.current);
   }, []);
@@ -72,11 +122,14 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   }, [routines]);
 
   const boardHeight = useMemo(
-    () => (routines.length === 0 ? 0 : TOP_PAD + (routines.length - 1) * ROW_HEIGHT + NODE_R + BOTTOM_PAD),
-    [routines.length]
+    () => (routines.length === 0 ? 0 : topPad + (routines.length - 1) * rowHeight + nodeR + bottomPad),
+    [routines.length, topPad, rowHeight, nodeR, bottomPad]
   );
 
-  const pathD = useMemo(() => buildPathD(routines.length), [routines.length]);
+  const pathD = useMemo(
+    () => buildPathD(routines.length, nodeX, nodeY),
+    [routines.length, colLeft, colRight, topPad, rowHeight]
+  );
 
   const avatarX = useSharedValue(nodeX(0));
   const avatarY = useSharedValue(nodeY(0));
@@ -103,11 +156,11 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
       y: Math.max(0, nodeY(currentIndex) - 180),
       animated: true,
     });
-  }, [currentIndex, avatarX, avatarY]);
+  }, [currentIndex, avatarX, avatarY, colLeft, colRight, topPad, rowHeight]);
 
   const avatarPositionStyle = useAnimatedStyle(() => ({
-    left: avatarX.value - NODE_R,
-    top: avatarY.value - NODE_R - 24,
+    left: avatarX.value - nodeR,
+    top: avatarY.value - nodeR - sizes.avatarLift,
   }));
 
   const avatarHopStyle = useAnimatedStyle(() => ({
@@ -144,17 +197,17 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
     <ScrollView
       ref={scrollRef}
       style={styles.scroll}
-      contentContainerStyle={{ width: BOARD_WIDTH, alignSelf: 'center', height: boardHeight }}
+      contentContainerStyle={{ width: boardWidth, alignSelf: 'center', height: boardHeight }}
       showsVerticalScrollIndicator={false}
     >
-      <Svg width={BOARD_WIDTH} height={boardHeight} style={StyleSheet.absoluteFill}>
-        <Path d={pathD} stroke={Palette.border} strokeWidth={14} strokeLinecap="round" fill="none" />
+      <Svg width={boardWidth} height={boardHeight} style={StyleSheet.absoluteFill}>
+        <Path d={pathD} stroke={Palette.border} strokeWidth={sizes.pathStrokeOuter} strokeLinecap="round" fill="none" />
         <Path
           d={pathD}
           stroke="#FFFFFF"
-          strokeWidth={7}
+          strokeWidth={sizes.pathStrokeInner}
           strokeLinecap="round"
-          strokeDasharray="2 16"
+          strokeDasharray={sizes.pathDash}
           fill="none"
         />
       </Svg>
@@ -170,15 +223,24 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
             key={routine.id}
             style={{
               position: 'absolute',
-              left: x - NODE_R,
-              top: y - NODE_R,
-              width: NODE_SIZE,
-              height: NODE_SIZE,
+              left: x - nodeR,
+              top: y - nodeR,
+              width: sizes.nodeSize,
+              height: sizes.nodeSize,
             }}
           >
             {state === 'current' && (
               <MotiView
-                style={[styles.glow, { backgroundColor: colors.accent }]}
+                style={[
+                  styles.glow,
+                  {
+                    backgroundColor: colors.accent,
+                    left: -sizes.glowInset,
+                    top: -sizes.glowInset,
+                    width: sizes.nodeSize + sizes.glowExtra,
+                    height: sizes.nodeSize + sizes.glowExtra,
+                  },
+                ]}
                 from={{ opacity: 0.55, scale: 1 }}
                 animate={{ opacity: 0.15, scale: 1.35 }}
                 transition={{ type: 'timing', duration: 900, loop: true }}
@@ -191,42 +253,107 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
               onPress={() => handleToggle(routine)}
               style={[
                 styles.node,
-                { backgroundColor: colors.soft, borderColor: colors.accent },
+                {
+                  width: sizes.nodeSize,
+                  height: sizes.nodeSize,
+                  borderRadius: Radius.pill,
+                  borderWidth: sizes.borderWidth,
+                  backgroundColor: colors.soft,
+                  borderColor: colors.accent,
+                },
                 state === 'locked' && styles.nodeLocked,
               ]}
             >
-              <View style={styles.shine} />
+              <View
+                style={[
+                  styles.shine,
+                  {
+                    left: sizes.shineLeft,
+                    top: sizes.shineTop,
+                    width: sizes.shineW,
+                    height: sizes.shineH,
+                    borderRadius: sizes.shineRadius,
+                  },
+                ]}
+              />
               {routine.photoUri ? (
                 <Image source={{ uri: routine.photoUri }} style={styles.photo} />
               ) : (
-                <Text style={styles.nodeEmoji}>🧒</Text>
+                <Text style={{ fontSize: sizes.emojiSize }}>🧒</Text>
               )}
-              {state === 'locked' && <Text style={styles.lockBadge}>🔒</Text>}
-              {state === 'done' && <Text style={styles.doneBadge}>✅</Text>}
+              {state === 'locked' && (
+                <Text style={{ position: 'absolute', fontSize: sizes.badgeSize }}>🔒</Text>
+              )}
+              {state === 'done' && (
+                <Text
+                  style={{
+                    position: 'absolute',
+                    right: sizes.badgeOffset,
+                    top: sizes.badgeOffset,
+                    fontSize: sizes.badgeSize,
+                  }}
+                >
+                  ✅
+                </Text>
+              )}
             </Pressable>
 
-            <View style={[styles.ribbon, { backgroundColor: colors.accent }]}>
-              <Text style={styles.ribbonTime}>{routine.time}</Text>
-              <Text style={styles.ribbonText} numberOfLines={1}>
+            <View
+              style={[
+                styles.ribbon,
+                {
+                  top: sizes.ribbonTop,
+                  left: sizes.ribbonLeftOffset,
+                  width: sizes.ribbonWidth,
+                  borderRadius: sizes.ribbonRadius,
+                  paddingVertical: sizes.ribbonPaddingV,
+                  backgroundColor: colors.accent,
+                },
+              ]}
+            >
+              <Text style={[styles.ribbonTime, { fontSize: sizes.ribbonTimeSize }]}>{routine.time}</Text>
+              <Text
+                style={[styles.ribbonText, { fontSize: sizes.ribbonTextSize, maxWidth: sizes.ribbonTextMaxWidth }]}
+                numberOfLines={1}
+              >
                 {routine.name}
               </Text>
             </View>
 
             {isParent && (
-              <View style={styles.actionsRow}>
+              <View
+                style={[
+                  styles.actionsRow,
+                  { top: sizes.actionsTop, left: sizes.actionsLeft, gap: sizes.actionsGap },
+                ]}
+              >
                 <Pressable
-                  style={styles.actionButton}
+                  style={[
+                    styles.actionButton,
+                    {
+                      width: sizes.actionButtonSize,
+                      height: sizes.actionButtonSize,
+                      borderWidth: sizes.actionButtonBorderWidth,
+                    },
+                  ]}
                   onPress={() => router.push({ pathname: '/edit-routine', params: { id: routine.id } })}
                   hitSlop={6}
                 >
-                  <Text style={styles.actionIcon}>✏️</Text>
+                  <Text style={{ fontSize: sizes.actionIconSize }}>✏️</Text>
                 </Pressable>
                 <Pressable
-                  style={styles.actionButton}
+                  style={[
+                    styles.actionButton,
+                    {
+                      width: sizes.actionButtonSize,
+                      height: sizes.actionButtonSize,
+                      borderWidth: sizes.actionButtonBorderWidth,
+                    },
+                  ]}
                   onPress={() => handleDelete(routine)}
                   hitSlop={6}
                 >
-                  <Text style={styles.actionIcon}>🗑️</Text>
+                  <Text style={{ fontSize: sizes.actionIconSize }}>🗑️</Text>
                 </Pressable>
               </View>
             )}
@@ -234,8 +361,14 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
         );
       })}
 
-      <Animated.View style={[styles.avatarWrapper, avatarPositionStyle]}>
-        <Animated.Text style={[styles.avatar, avatarHopStyle]}>🧒</Animated.Text>
+      <Animated.View
+        style={[
+          styles.avatarWrapper,
+          { width: sizes.nodeSize, height: sizes.nodeSize },
+          avatarPositionStyle,
+        ]}
+      >
+        <Animated.Text style={[{ fontSize: sizes.avatarFontSize }, avatarHopStyle]}>🧒</Animated.Text>
       </Animated.View>
     </ScrollView>
   );

@@ -6,8 +6,13 @@ export const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Palette.background,
-    paddingHorizontal: Spacing.four,
+  },
+  content: {
+    flex: 1,
     paddingTop: Spacing.five,
+  },
+  row: {
+    gap: Spacing.three,
   },
   title: {
     fontSize: 24,
@@ -40,6 +45,9 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: Palette.border,
+  },
+  cardGrid: {
+    flex: 1,
   },
   cardPressed: {
     opacity: 0.8,

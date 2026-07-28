@@ -8,7 +8,6 @@ export const styles = StyleSheet.create({
     backgroundColor: Palette.background,
   },
   header: {
-    paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
     paddingBottom: Spacing.three,
     alignItems: 'center',
@@ -74,7 +73,6 @@ export const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
   },
   sectionTitle: {
     fontSize: 14,

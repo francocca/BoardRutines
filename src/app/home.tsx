@@ -6,12 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProgressBar } from '@/components/ProgressBar';
 import { RoutineBoard } from '@/components/RoutineBoard';
+import { useScreenMetrics } from '@/hooks/useScreenMetrics';
 import { useAppStore } from '@/store/useAppStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { styles } from '@/styles/home.styles';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { gutter } = useScreenMetrics();
   const activeChildId = useAppStore((state) => state.activeChildId);
   const role = useAuthStore((state) => state.role);
   const children = useAppStore((state) => state.children);
@@ -44,7 +46,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: gutter }]}>
         <View style={styles.headerTop}>
           <Text style={styles.greeting}>¡Hola, {activeChild.name}! {activeChild.emoji}</Text>
           <View style={styles.headerActions}>
@@ -71,7 +73,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View style={styles.body}>
+      <View style={[styles.body, { paddingHorizontal: gutter }]}>
         <ProgressBar completed={completedCount} total={todaysRoutines.length} />
 
         <Text style={styles.sectionTitle}>MI DÍA ☀️</Text>

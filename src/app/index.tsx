@@ -6,10 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getAuthErrorMessage } from '@/lib/authErrors';
 import { Palette } from '@/constants/theme';
+import { useScreenMetrics } from '@/hooks/useScreenMetrics';
 import { styles } from '@/styles/index.styles';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { gutter } = useScreenMetrics();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <View style={[styles.content, { paddingHorizontal: gutter }]}>
         <Text style={styles.emoji}>👨‍👩‍👧</Text>
         <Text style={styles.title}>Iniciar sesión</Text>
         <Text style={styles.subtitle}>Entra con la cuenta de tu familia</Text>
