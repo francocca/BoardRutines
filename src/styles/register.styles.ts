@@ -10,7 +10,6 @@ export const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
   },
   emoji: {
     fontSize: 48,

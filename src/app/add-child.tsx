@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Palette } from '@/constants/theme';
+import { useScreenMetrics } from '@/hooks/useScreenMetrics';
 import { getAuthErrorMessage } from '@/lib/authErrors';
 import { addChildToFamily } from '@/lib/family';
 import { createUserWithoutSigningOut } from '@/lib/secondaryAuth';
@@ -12,6 +13,7 @@ import { styles } from '@/styles/add-child.styles';
 
 export default function AddChildScreen() {
   const router = useRouter();
+  const { gutter } = useScreenMetrics();
   const role = useAuthStore((state) => state.role);
   const familyId = useAuthStore((state) => state.familyId);
 
@@ -61,7 +63,7 @@ export default function AddChildScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <View style={[styles.content, { paddingHorizontal: gutter }]}>
         <Text style={styles.emoji}>🧒</Text>
         <Text style={styles.title}>Agregar niño/a</Text>
         <Text style={styles.subtitle}>Crea su cuenta para iniciar sesión</Text>

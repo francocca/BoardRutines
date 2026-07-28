@@ -6,12 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getAuthErrorMessage } from '@/lib/authErrors';
 import { Palette } from '@/constants/theme';
+import { useScreenMetrics } from '@/hooks/useScreenMetrics';
 import { createParentFamily } from '@/lib/family';
 import { useAuthStore } from '@/store/useAuthStore';
 import { styles } from '@/styles/register.styles';
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const { gutter } = useScreenMetrics();
   const setFamilyMember = useAuthStore((state) => state.setFamilyMember);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,7 +47,7 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <View style={[styles.content, { paddingHorizontal: gutter }]}>
         <Text style={styles.emoji}>⭐</Text>
         <Text style={styles.title}>Crea tu cuenta familiar</Text>
         <Text style={styles.subtitle}>Una sola cuenta para toda la familia</Text>
