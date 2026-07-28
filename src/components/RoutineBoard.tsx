@@ -180,7 +180,16 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   const handleDelete = (routine: Routine) => {
     Alert.alert('Eliminar rutina', `¿Quieres eliminar "${routine.name}"?`, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => deleteRoutine(routine.id) },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () => {
+          deleteRoutine(routine.id).catch((err) => {
+            console.error('deleteRoutine error:', err);
+            Alert.alert('Ocurrió un error', 'No se pudo eliminar la rutina. Intenta de nuevo.');
+          });
+        },
+      },
     ]);
   };
 

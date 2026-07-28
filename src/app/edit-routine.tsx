@@ -42,8 +42,8 @@ export default function EditRoutineScreen() {
             photoUri: routine.photoUri,
           }}
           submitLabel="Guardar cambios"
-          onSubmit={(values) => {
-            updateRoutine(routine.id, values);
+          onSubmit={async (values) => {
+            await updateRoutine(routine.id, { days: routine.days, ...values });
             router.back();
           }}
         />

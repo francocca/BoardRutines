@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Palette, Spacing } from '@/constants/theme';
 import { useScreenMetrics } from '@/hooks/useScreenMetrics';
 import { listFamilyChildren } from '@/lib/family';
+import { getTodayCompletedCount } from '@/lib/routines';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Child, useAppStore } from '@/store/useAppStore';
 import { styles } from '@/styles/profiles.styles';
@@ -25,6 +26,7 @@ export default function ProfilesScreen() {
   const familyId = useAuthStore((state) => state.familyId);
   const isParent = role === 'parent';
   const [loading, setLoading] = useState(true);
+  const [childStars, setChildStars] = useState<Record<string, number>>({});
 
   const availableWidth = width - gutter * 2;
   const numColumns = Math.max(
@@ -39,17 +41,23 @@ export default function ProfilesScreen() {
       let cancelled = false;
       setLoading(true);
       listFamilyChildren(familyId)
-        .then((familyChildren) => {
-          if (!cancelled) {
-            setFamilyChildren(
-              familyChildren.map((c) => ({
-                id: c.uid,
-                name: c.name,
-                emoji: c.emoji,
-                color: c.color,
-              }))
-            );
-          }
+        .then(async (familyChildren) => {
+          if (cancelled) return;
+          setFamilyChildren(
+            familyChildren.map((c) => ({
+              id: c.uid,
+              name: c.name,
+              emoji: c.emoji,
+              color: c.color,
+            }))
+          );
+
+          const entries = await Promise.all(
+            familyChildren.map(
+              async (c) => [c.uid, await getTodayCompletedCount(c.uid)] as const
+            )
+          );
+          if (!cancelled) setChildStars(Object.fromEntries(entries));
         })
         .catch((err) => console.error('listFamilyChildren error:', err))
         .finally(() => {
@@ -102,7 +110,7 @@ export default function ProfilesScreen() {
                 </View>
                 <Text style={styles.name}>{item.name}</Text>
                 <View style={styles.starsRow}>
-                  <Text style={styles.starsText}>⭐ {item.stars}</Text>
+                  <Text style={styles.starsText}>⭐ {childStars[item.id] ?? 0}</Text>
                 </View>
               </Pressable>
             )}
