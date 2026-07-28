@@ -61,7 +61,6 @@ function computeSizes(availableWidth: number) {
     shineRadius: 8 * s,
     emojiSize: 26 * s,
     badgeSize: 16 * s,
-    badgeOffset: -2 * s,
     ribbonTop: nodeSize + 4 * s,
     ribbonLeftOffset: -20 * s,
     ribbonWidth: nodeSize + 40 * s,
@@ -215,6 +214,8 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
       {routines.map((routine, index) => {
         const colors = Palette[routine.color];
         const state = routine.completedToday ? 'done' : index === currentIndex ? 'current' : 'locked';
+        const nodeSoft = state === 'done' ? Palette.green.soft : colors.soft;
+        const nodeAccent = state === 'done' ? Palette.success : colors.accent;
         const x = nodeX(index);
         const y = nodeY(index);
 
@@ -258,8 +259,8 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
                   height: sizes.nodeSize,
                   borderRadius: Radius.pill,
                   borderWidth: sizes.borderWidth,
-                  backgroundColor: colors.soft,
-                  borderColor: colors.accent,
+                  backgroundColor: nodeSoft,
+                  borderColor: nodeAccent,
                 },
                 state === 'locked' && styles.nodeLocked,
               ]}
@@ -284,18 +285,6 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
               {state === 'locked' && (
                 <Text style={{ position: 'absolute', fontSize: sizes.badgeSize }}>🔒</Text>
               )}
-              {state === 'done' && (
-                <Text
-                  style={{
-                    position: 'absolute',
-                    right: sizes.badgeOffset,
-                    top: sizes.badgeOffset,
-                    fontSize: sizes.badgeSize,
-                  }}
-                >
-                  ✅
-                </Text>
-              )}
             </Pressable>
 
             <View
@@ -307,7 +296,7 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
                   width: sizes.ribbonWidth,
                   borderRadius: sizes.ribbonRadius,
                   paddingVertical: sizes.ribbonPaddingV,
-                  backgroundColor: colors.accent,
+                  backgroundColor: nodeAccent,
                 },
               ]}
             >
