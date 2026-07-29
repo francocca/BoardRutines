@@ -18,6 +18,11 @@ import { Routine, useAppStore } from '@/store/useAppStore';
 
 import { styles } from './styles/RoutineBoard.styles';
 
+const BOARD_BACKGROUND = require('@/assets/images/backgroundImageTabRoutines.png');
+// Alto/ancho reales del archivo — se usa para repetir el mosaico sin
+// estirar/deformar la imagen, sin importar cuántas rutinas haya.
+const BOARD_BACKGROUND_ASPECT = 1024 / 761;
+
 type Props = {
   routines: Routine[];
   isParent: boolean;
@@ -104,8 +109,11 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   const [celebration, setCelebration] = useState({ routineId: '', burstId: 0 });
   const hideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { width: windowWidth, gutter } = useScreenMetrics();
-  const sizes = useMemo(() => computeSizes(windowWidth - gutter * 2), [windowWidth, gutter]);
+  // El tablero ocupa todo el ancho disponible de su contenedor (que ya no
+  // tiene padding lateral) para que el fondo llegue de borde a borde; los
+  // nodos igual quedan con aire gracias a su propio margen (colLeft/colRight).
+  const { width: windowWidth } = useScreenMetrics();
+  const sizes = useMemo(() => computeSizes(windowWidth), [windowWidth]);
   const { boardWidth, nodeR, colLeft, colRight, topPad, rowHeight, bottomPad } = sizes;
 
   const nodeX = (index: number) => (index % 2 === 0 ? colLeft : colRight);
@@ -129,6 +137,9 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
     () => buildPathD(routines.length, nodeX, nodeY),
     [routines.length, colLeft, colRight, topPad, rowHeight]
   );
+
+  const bgTileHeight = boardWidth * BOARD_BACKGROUND_ASPECT;
+  const bgTileCount = boardHeight > 0 ? Math.ceil(boardHeight / bgTileHeight) : 0;
 
   const avatarX = useSharedValue(nodeX(0));
   const avatarY = useSharedValue(nodeY(0));
@@ -180,7 +191,16 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   const handleDelete = (routine: Routine) => {
     Alert.alert('Eliminar rutina', `¿Quieres eliminar "${routine.name}"?`, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => deleteRoutine(routine.id) },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () => {
+          deleteRoutine(routine.id).catch((err) => {
+            console.error('deleteRoutine error:', err);
+            Alert.alert('Ocurrió un error', 'No se pudo eliminar la rutina. Intenta de nuevo.');
+          });
+        },
+      },
     ]);
   };
 
@@ -199,6 +219,18 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
       contentContainerStyle={{ width: boardWidth, alignSelf: 'center', height: boardHeight }}
       showsVerticalScrollIndicator={false}
     >
+      <View style={[StyleSheet.absoluteFill, styles.boardBackground]}>
+        {Array.from({ length: bgTileCount }).map((_, i) => (
+          <Image
+            key={i}
+            source={BOARD_BACKGROUND}
+            style={{ width: boardWidth, height: bgTileHeight }}
+            resizeMode="cover"
+          />
+        ))}
+        <View style={[StyleSheet.absoluteFill, styles.boardBackgroundOverlay]} />
+      </View>
+
       <Svg width={boardWidth} height={boardHeight} style={StyleSheet.absoluteFill}>
         <Path d={pathD} stroke={Palette.border} strokeWidth={sizes.pathStrokeOuter} strokeLinecap="round" fill="none" />
         <Path

@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 
 import { RoutineColorKey } from '@/constants/theme';
+import {
+  createRoutine,
+  deleteRoutineDefinition,
+  RoutineInput,
+  setCompletion,
+  updateRoutineDefinition,
+} from '@/lib/routines';
 
 export type Child = {
   id: string;
@@ -28,17 +35,15 @@ type AppState = {
 
   selectChild: (childId: string) => void;
   setFamilyChildren: (children: Omit<Child, 'stars'>[]) => void;
-  addRoutine: (routine: Omit<Routine, 'id' | 'completedToday'>) => void;
-  updateRoutine: (
-    routineId: string,
-    changes: Partial<Pick<Routine, 'name' | 'time' | 'color' | 'photoUri'>>
-  ) => void;
-  deleteRoutine: (routineId: string) => void;
+  setChildRoutines: (routines: Routine[]) => void;
+  addRoutine: (familyId: string, childId: string, values: RoutineInput) => Promise<void>;
+  updateRoutine: (routineId: string, values: RoutineInput) => Promise<void>;
+  deleteRoutine: (routineId: string) => Promise<void>;
   toggleRoutineCompleted: (routineId: string) => void;
   resetSession: () => void;
 };
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   children: [],
   routines: [],
   activeChildId: null,
@@ -55,41 +60,53 @@ export const useAppStore = create<AppState>((set) => ({
       };
     }),
 
-  addRoutine: (routine) =>
-    set((state) => ({
-      routines: [
-        ...state.routines,
-        { ...routine, id: `r-${Date.now()}`, completedToday: false },
-      ],
-    })),
+  // Reemplaza las rutinas del niño activo con lo que viene de Firestore
+  // (definiciones + completado de hoy ya combinados por quien llama esto).
+  setChildRoutines: (routines) => set({ routines }),
 
-  updateRoutine: (routineId, changes) =>
+  addRoutine: async (familyId, childId, values) => {
+    const id = await createRoutine(familyId, childId, values);
     set((state) => ({
-      routines: state.routines.map((r) => (r.id === routineId ? { ...r, ...changes } : r)),
-    })),
+      routines: [...state.routines, { ...values, id, childId, completedToday: false }],
+    }));
+  },
 
-  deleteRoutine: (routineId) =>
+  updateRoutine: async (routineId, values) => {
+    await updateRoutineDefinition(routineId, values);
+    set((state) => ({
+      routines: state.routines.map((r) => (r.id === routineId ? { ...r, ...values } : r)),
+    }));
+  },
+
+  deleteRoutine: async (routineId) => {
+    await deleteRoutineDefinition(routineId);
     set((state) => ({
       routines: state.routines.filter((r) => r.id !== routineId),
-    })),
+    }));
+  },
 
-  toggleRoutineCompleted: (routineId) =>
-    set((state) => {
-      const routine = state.routines.find((r) => r.id === routineId);
-      if (!routine) return state;
+  // Actualiza el estado local de inmediato (para que la animación del
+  // tablero no espere a la red) y persiste el cambio en segundo plano.
+  // Las "estrellas" ya no son un contador local: se muestran como la
+  // cantidad de rutinas completadas hoy, calculada directamente de
+  // `routines` (que sí está persistido), para que nunca queden
+  // desincronizadas del dato real tras cerrar y abrir la app.
+  toggleRoutineCompleted: (routineId) => {
+    const routine = get().routines.find((r) => r.id === routineId);
+    if (!routine) return;
 
-      const nowCompleted = !routine.completedToday;
-      const starDelta = nowCompleted ? 1 : -1;
+    const nowCompleted = !routine.completedToday;
 
-      return {
-        routines: state.routines.map((r) =>
-          r.id === routineId ? { ...r, completedToday: nowCompleted } : r
-        ),
-        children: state.children.map((c) =>
-          c.id === routine.childId ? { ...c, stars: Math.max(0, c.stars + starDelta) } : c
-        ),
-      };
-    }),
+    set((state) => ({
+      routines: state.routines.map((r) =>
+        r.id === routineId ? { ...r, completedToday: nowCompleted } : r
+      ),
+    }));
 
-  resetSession: () => set({ activeChildId: null }),
+    setCompletion(routineId, routine.childId, nowCompleted).catch((err) => {
+      console.error('setCompletion error:', err);
+    });
+  },
+
+  resetSession: () => set({ activeChildId: null, children: [], routines: [] }),
 }));

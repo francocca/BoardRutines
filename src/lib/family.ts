@@ -65,6 +65,17 @@ export async function getFamilyMember(uid: string): Promise<FamilyMember | null>
   return snapshot.data() as FamilyMember;
 }
 
+function toFamilyChild(uid: string, data: FamilyMember): FamilyChild {
+  const avatar = pickAvatar(uid);
+  return {
+    uid,
+    familyId: data.familyId,
+    name: data.name ?? 'Niño/a',
+    emoji: avatar.emoji,
+    color: avatar.color,
+  };
+}
+
 export async function listFamilyChildren(familyId: string): Promise<FamilyChild[]> {
   const q = query(
     collection(getFirestore(), 'familyMembers'),
@@ -72,15 +83,13 @@ export async function listFamilyChildren(familyId: string): Promise<FamilyChild[
     where('role', '==', 'child')
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => {
-    const data = d.data() as FamilyMember;
-    const avatar = pickAvatar(d.id);
-    return {
-      uid: d.id,
-      familyId: data.familyId,
-      name: data.name ?? 'Niño/a',
-      emoji: avatar.emoji,
-      color: avatar.color,
-    };
-  });
+  return snapshot.docs.map((d) => toFamilyChild(d.id, d.data() as FamilyMember));
+}
+
+// Para el rol child: trae solo su propio perfil (nombre/avatar), sin listar
+// al resto de la familia.
+export async function getSelfChild(uid: string): Promise<FamilyChild | null> {
+  const member = await getFamilyMember(uid);
+  if (!member || member.role !== 'child') return null;
+  return toFamilyChild(uid, member);
 }

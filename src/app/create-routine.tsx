@@ -16,6 +16,7 @@ export default function CreateRoutineScreen() {
   const { gutter } = useScreenMetrics();
   const activeChildId = useAppStore((state) => state.activeChildId);
   const role = useAuthStore((state) => state.role);
+  const familyId = useAuthStore((state) => state.familyId);
   const addRoutine = useAppStore((state) => state.addRoutine);
 
   useEffect(() => {
@@ -35,9 +36,9 @@ export default function CreateRoutineScreen() {
 
         <RoutineForm
           submitLabel="Agregar rutina"
-          onSubmit={(values) => {
-            if (!activeChildId) return;
-            addRoutine({ childId: activeChildId, days: ALL_DAYS, ...values });
+          onSubmit={async (values) => {
+            if (!activeChildId || !familyId) return;
+            await addRoutine(familyId, activeChildId, { days: ALL_DAYS, ...values });
             router.back();
           }}
         />

@@ -16,7 +16,7 @@ export type RoutineFormValues = {
 type Props = {
   initialValues?: Partial<RoutineFormValues>;
   submitLabel: string;
-  onSubmit: (values: RoutineFormValues) => void;
+  onSubmit: (values: RoutineFormValues) => void | Promise<void>;
 };
 
 function timeStringToDate(time?: string) {
@@ -38,6 +38,7 @@ export function RoutineForm({ initialValues, submitLabel, onSubmit }: Props) {
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [color, setColor] = useState<RoutineColorKey>(initialValues?.color ?? 'yellow');
   const [photoUri, setPhotoUri] = useState<string | undefined>(initialValues?.photoUri);
+  const [submitting, setSubmitting] = useState(false);
 
   const handlePickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -58,13 +59,21 @@ export function RoutineForm({ initialValues, submitLabel, onSubmit }: Props) {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name.trim()) {
       Alert.alert('Falta el nombre', 'Escribe un nombre para la rutina.');
       return;
     }
 
-    onSubmit({ name: name.trim(), time: formatTime(time), color, photoUri });
+    setSubmitting(true);
+    try {
+      await onSubmit({ name: name.trim(), time: formatTime(time), color, photoUri });
+    } catch (err) {
+      console.error('RoutineForm onSubmit error:', err);
+      Alert.alert('Ocurrió un error', 'No se pudo guardar la rutina. Intenta de nuevo.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -122,8 +131,12 @@ export function RoutineForm({ initialValues, submitLabel, onSubmit }: Props) {
         ))}
       </View>
 
-      <Pressable style={styles.saveButton} onPress={handleSubmit}>
-        <Text style={styles.saveButtonText}>{submitLabel}</Text>
+      <Pressable
+        style={[styles.saveButton, submitting && styles.saveButtonDisabled]}
+        onPress={handleSubmit}
+        disabled={submitting}
+      >
+        <Text style={styles.saveButtonText}>{submitting ? 'Guardando...' : submitLabel}</Text>
       </Pressable>
     </>
   );

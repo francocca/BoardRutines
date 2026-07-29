@@ -74,6 +74,9 @@ export const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
+  loading: {
+    marginTop: Spacing.six,
+  },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '800',
