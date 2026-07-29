@@ -87,15 +87,13 @@ export default function HomeScreen() {
           <Text style={styles.greeting}>¡Hola, {activeChild.name}! {activeChild.emoji}</Text>
           <View style={styles.headerActions}>
             {isParent && (
-              <>
-                <Pressable onPress={() => router.push('/profiles')}>
-                  <Text style={styles.switchProfile}>Cambiar perfil</Text>
-                </Pressable>
-                <Pressable onPress={handleLogout}>
-                  <Text style={styles.logout}>Cerrar sesión</Text>
-                </Pressable>
-              </>
+              <Pressable onPress={() => router.push('/profiles')}>
+                <Text style={styles.switchProfile}>Cambiar perfil</Text>
+              </Pressable>
             )}
+            <Pressable onPress={handleLogout}>
+              <Text style={styles.logout}>Cerrar sesión</Text>
+            </Pressable>
           </View>
         </View>
         <Text style={styles.title}>⭐ Mi Tablero de Rutinas ⭐</Text>

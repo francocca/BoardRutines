@@ -78,4 +78,37 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  allDoneOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(11, 37, 89, 0.45)',
+  },
+  allDoneCard: {
+    backgroundColor: Palette.surface,
+    borderRadius: Radius.large,
+    paddingVertical: 28,
+    paddingHorizontal: 32,
+    alignItems: 'center',
+    maxWidth: '80%',
+  },
+  allDoneEmoji: {
+    fontSize: 48,
+  },
+  allDoneTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: Palette.navy,
+    marginTop: 8,
+  },
+  allDoneSubtitle: {
+    fontSize: 14,
+    color: Palette.navySoft,
+    textAlign: 'center',
+    marginTop: 4,
+  },
 });

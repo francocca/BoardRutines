@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { MotiView } from 'moti';
+import { AnimatePresence, MotiView } from 'moti';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -108,6 +108,9 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   const scrollRef = useRef<ScrollView>(null);
   const [celebration, setCelebration] = useState({ routineId: '', burstId: 0 });
   const hideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showAllDone, setShowAllDone] = useState(false);
+  const wasAllCompleted = useRef(false);
+  const allDoneTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // El tablero ocupa todo el ancho disponible de su contenedor (que ya no
   // tiene padding lateral) para que el fondo llegue de borde a borde; los
@@ -127,6 +130,21 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
     const idx = routines.findIndex((r) => !r.completedToday);
     return idx === -1 ? routines.length - 1 : idx;
   }, [routines]);
+
+  const allCompleted = routines.length > 0 && routines.every((r) => r.completedToday);
+
+  useEffect(() => {
+    if (allCompleted && !wasAllCompleted.current) {
+      setShowAllDone(true);
+      if (allDoneTimeout.current) clearTimeout(allDoneTimeout.current);
+      allDoneTimeout.current = setTimeout(() => setShowAllDone(false), 2800);
+    }
+    wasAllCompleted.current = allCompleted;
+  }, [allCompleted]);
+
+  useEffect(() => () => {
+    if (allDoneTimeout.current) clearTimeout(allDoneTimeout.current);
+  }, []);
 
   const boardHeight = useMemo(
     () => (routines.length === 0 ? 0 : topPad + (routines.length - 1) * rowHeight + nodeR + bottomPad),
@@ -177,7 +195,16 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
     transform: [{ translateY: hop.value }, { rotate: `${hop.value * 0.6}deg` }],
   }));
 
-  const handleToggle = (routine: Routine) => {
+  const handleToggle = (routine: Routine, index: number) => {
+    const isLocked = !routine.completedToday && index !== currentIndex;
+    if (isLocked) {
+      Alert.alert(
+        'Todavía no puedes',
+        'Primero completa las rutinas anteriores en orden.'
+      );
+      return;
+    }
+
     if (!routine.completedToday) {
       if (hideTimeout.current) clearTimeout(hideTimeout.current);
       setCelebration((prev) => ({ routineId: routine.id, burstId: prev.burstId + 1 }));
@@ -213,13 +240,14 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   }
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      style={styles.scroll}
-      contentContainerStyle={{ width: boardWidth, alignSelf: 'center', height: boardHeight }}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={[StyleSheet.absoluteFill, styles.boardBackground]}>
+    <View style={styles.scroll}>
+      <ScrollView
+        ref={scrollRef}
+        style={styles.scroll}
+        contentContainerStyle={{ width: boardWidth, alignSelf: 'center', height: boardHeight }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[StyleSheet.absoluteFill, styles.boardBackground]}>
         {Array.from({ length: bgTileCount }).map((_, i) => (
           <Image
             key={i}
@@ -283,7 +311,7 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
             <Celebration visible={celebration.routineId === routine.id} burstId={celebration.burstId} />
 
             <Pressable
-              onPress={() => handleToggle(routine)}
+              onPress={() => handleToggle(routine, index)}
               style={[
                 styles.node,
                 {
@@ -392,5 +420,29 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
         <Animated.Text style={[{ fontSize: sizes.avatarFontSize }, avatarHopStyle]}>🧒</Animated.Text>
       </Animated.View>
     </ScrollView>
+
+      <AnimatePresence>
+        {showAllDone && (
+          <MotiView
+            style={styles.allDoneOverlay}
+            from={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ type: 'timing', duration: 250 }}
+          >
+            <MotiView
+              from={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', damping: 9 }}
+              style={styles.allDoneCard}
+            >
+              <Text style={styles.allDoneEmoji}>🎉</Text>
+              <Text style={styles.allDoneTitle}>¡Lo lograste!</Text>
+              <Text style={styles.allDoneSubtitle}>Completaste todas tus rutinas de hoy</Text>
+            </MotiView>
+          </MotiView>
+        )}
+      </AnimatePresence>
+    </View>
   );
 }
