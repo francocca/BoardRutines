@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { AnimatePresence, MotiView } from 'moti';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,6 +9,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { Celebration } from '@/components/Celebration';
 import { Palette, Radius } from '@/constants/theme';
@@ -64,7 +64,7 @@ function computeSizes(availableWidth: number) {
     shineW: 18 * s,
     shineH: 12 * s,
     shineRadius: 8 * s,
-    emojiSize: 26 * s,
+    emojiSize: 27 * s,
     badgeSize: 16 * s,
     ribbonTop: nodeSize + 4 * s,
     ribbonLeftOffset: -20 * s,
@@ -111,6 +111,9 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   const [showAllDone, setShowAllDone] = useState(false);
   const wasAllCompleted = useRef(false);
   const allDoneTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Editar/eliminar solo se muestran para la tarea que se mantiene
+  // presionada — cualquier otro toque la vuelve a ocultar.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // El tablero ocupa todo el ancho disponible de su contenedor (que ya no
   // tiene padding lateral) para que el fondo llegue de borde a borde; los
@@ -215,6 +218,21 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
     onToggle(routine.id);
   };
 
+  // Si hay una tarea con editar/eliminar visibles, el primer toque (en esa
+  // misma tarea o en cualquier otra) solo las oculta, sin completar nada.
+  const handlePress = (routine: Routine, index: number) => {
+    if (selectedId) {
+      setSelectedId(null);
+      return;
+    }
+    handleToggle(routine, index);
+  };
+
+  const handleLongPress = (routine: Routine) => {
+    if (!isParent) return;
+    setSelectedId(routine.id);
+  };
+
   const handleDelete = (routine: Routine) => {
     Alert.alert('Eliminar rutina', `¿Quieres eliminar "${routine.name}"?`, [
       { text: 'Cancelar', style: 'cancel' },
@@ -222,6 +240,7 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
         text: 'Eliminar',
         style: 'destructive',
         onPress: () => {
+          setSelectedId(null);
           deleteRoutine(routine.id).catch((err) => {
             console.error('deleteRoutine error:', err);
             Alert.alert('Ocurrió un error', 'No se pudo eliminar la rutina. Intenta de nuevo.');
@@ -311,7 +330,8 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
             <Celebration visible={celebration.routineId === routine.id} burstId={celebration.burstId} />
 
             <Pressable
-              onPress={() => handleToggle(routine, index)}
+              onPress={() => handlePress(routine, index)}
+              onLongPress={() => handleLongPress(routine)}
               style={[
                 styles.node,
                 {
@@ -369,7 +389,7 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
               </Text>
             </View>
 
-            {isParent && (
+            {isParent && selectedId === routine.id && (
               <View
                 style={[
                   styles.actionsRow,
@@ -385,7 +405,10 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
                       borderWidth: sizes.actionButtonBorderWidth,
                     },
                   ]}
-                  onPress={() => router.push({ pathname: '/edit-routine', params: { id: routine.id } })}
+                  onPress={() => {
+                    setSelectedId(null);
+                    router.push({ pathname: '/edit-routine', params: { id: routine.id } });
+                  }}
                   hitSlop={6}
                 >
                   <Text style={{ fontSize: sizes.actionIconSize }}>✏️</Text>
