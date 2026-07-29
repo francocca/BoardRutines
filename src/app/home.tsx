@@ -86,13 +86,15 @@ export default function HomeScreen() {
         <View style={styles.headerTop}>
           <Text style={styles.greeting}>¡Hola, {activeChild.name}! {activeChild.emoji}</Text>
           <View style={styles.headerActions}>
-            <Pressable onPress={() => router.push('/profiles')}>
-              <Text style={styles.switchProfile}>Cambiar perfil</Text>
-            </Pressable>
             {isParent && (
-              <Pressable onPress={handleLogout}>
-                <Text style={styles.logout}>Cerrar sesión</Text>
-              </Pressable>
+              <>
+                <Pressable onPress={() => router.push('/profiles')}>
+                  <Text style={styles.switchProfile}>Cambiar perfil</Text>
+                </Pressable>
+                <Pressable onPress={handleLogout}>
+                  <Text style={styles.logout}>Cerrar sesión</Text>
+                </Pressable>
+              </>
             )}
           </View>
         </View>
@@ -109,10 +111,12 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View style={[styles.body, { paddingHorizontal: gutter }]}>
-        <ProgressBar completed={completedCount} total={todaysRoutines.length} />
+      <View style={styles.body}>
+        <View style={{ paddingHorizontal: gutter }}>
+          <ProgressBar completed={completedCount} total={todaysRoutines.length} />
 
-        <Text style={styles.sectionTitle}>MI DÍA ☀️</Text>
+          <Text style={styles.sectionTitle}>MI DÍA ☀️</Text>
+        </View>
 
         {loading && todaysRoutines.length === 0 ? (
           <ActivityIndicator style={styles.loading} color={Palette.primary} />

@@ -19,6 +19,12 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     color: Palette.navySoft,
   },
+  boardBackground: {
+    overflow: 'hidden',
+  },
+  boardBackgroundOverlay: {
+    backgroundColor: 'rgba(243, 246, 253, 0.5)',
+  },
   node: {
     alignItems: 'center',
     justifyContent: 'center',

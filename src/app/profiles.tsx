@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Palette, Spacing } from '@/constants/theme';
 import { useScreenMetrics } from '@/hooks/useScreenMetrics';
-import { listFamilyChildren } from '@/lib/family';
+import { getSelfChild, listFamilyChildren } from '@/lib/family';
 import { getTodayCompletedCount } from '@/lib/routines';
 import { useAuthStore } from '@/store/useAuthStore';
 import { Child, useAppStore } from '@/store/useAppStore';
@@ -24,7 +24,9 @@ export default function ProfilesScreen() {
   const setFamilyChildren = useAppStore((state) => state.setFamilyChildren);
   const role = useAuthStore((state) => state.role);
   const familyId = useAuthStore((state) => state.familyId);
+  const user = useAuthStore((state) => state.user);
   const isParent = role === 'parent';
+  const isChild = role === 'child';
   const [loading, setLoading] = useState(true);
   const [childStars, setChildStars] = useState<Record<string, number>>({});
 
@@ -34,9 +36,33 @@ export default function ProfilesScreen() {
     Math.floor((availableWidth + Spacing.three) / (MIN_CARD_WIDTH + Spacing.three))
   );
 
+  // Un niño/a no debe ver los perfiles de sus hermanos — se trae solo su
+  // propio perfil (nombre/avatar), se selecciona y pasa directo a sus rutinas.
   useFocusEffect(
     useCallback(() => {
-      if (!familyId) return;
+      if (!isChild || !user?.uid) return;
+
+      let cancelled = false;
+      getSelfChild(user.uid)
+        .then((self) => {
+          if (cancelled || !self) return;
+          setFamilyChildren([
+            { id: self.uid, name: self.name, emoji: self.emoji, color: self.color },
+          ]);
+          selectChild(self.uid);
+          router.replace('/home');
+        })
+        .catch((err) => console.error('getSelfChild error:', err));
+
+      return () => {
+        cancelled = true;
+      };
+    }, [isChild, user?.uid, setFamilyChildren, selectChild, router])
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!familyId || isChild) return;
 
       let cancelled = false;
       setLoading(true);
@@ -67,13 +93,21 @@ export default function ProfilesScreen() {
       return () => {
         cancelled = true;
       };
-    }, [familyId, setFamilyChildren])
+    }, [familyId, isChild, setFamilyChildren])
   );
 
   const handleSelect = (child: Child) => {
     selectChild(child.id);
     router.push('/home');
   };
+
+  if (isChild) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ActivityIndicator style={styles.loading} color={Palette.primary} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>

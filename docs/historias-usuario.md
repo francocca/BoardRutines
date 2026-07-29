@@ -395,3 +395,107 @@ Escenario: Rotación o cambio de tamaño de ventana
 - Rotar el dispositivo o usar modo split-screen y confirmar que el layout se recalcula sin errores.
 - Confirmar que el número de columnas en "¿Quién eres?" cambia según el ancho disponible real.
 - Confirmar que el tablero de rutinas mantiene sus proporciones (nodo, camino, texto) en distintos tamaños de pantalla.
+
+---
+
+## Épica 7: Persistencia de datos
+
+### HU-17: Persistencia de rutinas y completado del día en Firestore
+**Como** papá/mamá o niño/a, **quiero** que las rutinas y su estado de completado sobrevivan a cerrar la app, **para** no perder el progreso del día ni tener que recrear las rutinas cada vez.
+
+```gherkin
+Escenario: La rutina sobrevive a reabrir la app
+  Dado que soy parent y creo una rutina nueva
+  Cuando cierro la app por completo y la vuelvo a abrir
+  Entonces la rutina sigue apareciendo en el tablero
+
+Escenario: El completado sobrevive a reabrir la app
+  Dado que completé una rutina hoy
+  Cuando cierro la app por completo y la vuelvo a abrir
+  Entonces la rutina sigue marcada como completada (círculo y letrero en verde)
+
+Escenario: Editar y eliminar persisten
+  Dado que soy parent
+  Cuando edito o elimino una rutina desde el tablero
+  Entonces el cambio se refleja también después de reabrir la app
+
+Escenario: Estrellas basadas en datos reales
+  Dado que completé rutinas hoy
+  Cuando veo el badge de estrellas en inicio o la tarjeta del niño en "¿Quién eres?"
+  Entonces el número coincide con las rutinas realmente completadas hoy (no un contador que se resetea)
+```
+
+**Requerimientos técnicos**
+- `src/lib/routines.ts`: dos colecciones — `routines` (definición: nombre, hora, color, días, sin fecha) y `routineCompletions` (un documento por rutina + fecha `YYYY-MM-DD`, con `completed: boolean`). Esta separación permite que la rutina se vea todos los días, mientras el historial de cumplimiento queda listo para el calendario futuro sin rediseñar el modelo.
+- `useAppStore`: `addRoutine`/`updateRoutine`/`deleteRoutine` ahora son async y escriben a Firestore; `toggleRoutineCompleted` actualiza el estado local de inmediato (para que la animación no espere a la red) y persiste en segundo plano.
+- `home.tsx`: `useFocusEffect` trae `listRoutinesForChild` + `getTodayCompletions` del niño activo y las combina en un solo array para el tablero.
+- `RoutineForm.tsx`: estado de "Guardando..." y manejo de errores al crear/editar.
+- Reglas de seguridad de Firestore: solo el rol `parent` crea/edita/elimina rutinas de su familia; ambos roles leen y marcan completado — todo validado cruzando contra `familyMembers`. Las consultas de lista filtran también por `familyId` (no solo por `childId`), requisito de Firestore para que la regla sea "comprobable" en una consulta.
+- Las "estrellas" dejan de ser un contador local: se calculan como la cantidad de `routineCompletions` de hoy con `completed: true`, tanto en `home.tsx` (niño activo) como en `profiles.tsx` (por cada niño de la familia).
+- Fuera de alcance por ahora: no se persiste `photoUri` (la imagen no sobrevive un reinicio) ni hay repetición por días (`days` se guarda pero no se usa para filtrar todavía).
+
+**Pruebas sugeridas**
+- Crear una rutina, cerrar la app por completo y reabrirla: la rutina debe seguir ahí.
+- Completar una rutina, cerrar y reabrir: debe seguir marcada en verde y las estrellas deben coincidir.
+- Editar y eliminar una rutina, confirmar que el cambio persiste tras reabrir.
+- Verificar que un niño no puede crear/editar/eliminar rutinas (solo completar) — probar contra las reglas de Firestore.
+- Verificar en Firebase Console que se crean los documentos en `routines` y `routineCompletions` con los campos esperados.
+
+---
+
+## Épica 8: Seguridad de acceso y personalización
+
+### HU-18: Un niño/a solo ve su propio perfil y datos
+**Como** niño/a, **quiero** entrar directo a mis rutinas sin ver los perfiles de mis hermanos, **para** que cada quien vea solo lo suyo. **Como** papá/mamá, **quiero** seguir viendo y gestionando las rutinas de todos mis hijos.
+
+```gherkin
+Escenario: Niño/a entra directo a sus rutinas
+  Dado que inicio sesión con un rol child
+  Cuando la app carga
+  Entonces paso directo a /home con mi propio nombre/avatar, sin ver la lista de perfiles
+
+Escenario: Un niño no puede leer datos de un hermano
+  Dado las reglas de Firestore
+  Cuando un usuario child intenta leer routines/routineCompletions de otro childId
+  Entonces la operación es rechazada (permission-denied)
+
+Escenario: El parent sigue viendo todo
+  Dado que inicio sesión como parent
+  Cuando entro a "¿Quién eres?"
+  Entonces veo y puedo seleccionar cualquier perfil de niño/a de mi familia
+```
+
+**Requerimientos técnicos**
+- `profiles.tsx`: si `role === 'child'`, se trae solo el propio perfil (`getSelfChild` en `lib/family.ts`) y se redirige directo a `/home`, sin listar ni cargar a los hermanos.
+- Reglas de Firestore de `routines`/`routineCompletions`: el `read`/`create`/`update` ahora exige `childId == request.auth.uid` **o** rol `parent` de la misma familia (antes solo validaba la familia, sin distinguir entre hermanos).
+
+**Pruebas sugeridas**
+- Entrar como niño/a y confirmar que nunca aparece la lista de perfiles.
+- Intentar (vía consola o reglas simuladas) que un niño lea datos de otro `childId` y confirmar que se rechaza.
+- Confirmar que el parent conserva acceso completo a todos los perfiles.
+
+---
+
+### HU-19: Identidad visual de la app (ícono, nombre y fondo del tablero)
+**Como** dueño del proyecto, **quiero** que la app tenga un ícono, nombre y ambientación propios, **para** que se sienta como un producto terminado y no como la plantilla por defecto.
+
+```gherkin
+Escenario: Ícono y nombre personalizados
+  Dado que instalo la app en mi dispositivo
+  Cuando la busco en el cajón de aplicaciones
+  Entonces aparece como "BoardRutines" con un ícono de sol/luna (día y noche), no el ícono/nombre por defecto de Expo
+
+Escenario: Fondo ilustrado en el tablero
+  Dado que entro a "Mi Tablero de Rutinas"
+  Cuando veo el área de tareas
+  Entonces tiene de fondo una ilustración de un camino de jardín, repetida en mosaico de borde a borde (sin estirarse ni dejar espacios), con una capa clara encima para que los nodos sigan legibles
+```
+
+**Requerimientos técnicos**
+- `app.json`: `name: "BoardRutines"`, íconos regenerados (`assets/images/icon.png`, `android-icon-foreground/background/monochrome.png`, `favicon.png`, `splash-icon.png`), color de fondo del ícono adaptativo y del splash actualizado a `#0B2559`.
+- `RoutineBoard.tsx`: nueva imagen `assets/images/backgroundImageTabRoutines.png` repetida en mosaico (sin distorsión) para cubrir todo el alto del área de tareas; el tablero ahora ocupa el ancho completo de su contenedor (sin el padding lateral del resto de la pantalla) para que el fondo llegue de borde a borde.
+
+**Pruebas sugeridas**
+- Confirmar el ícono y nombre nuevos tras una instalación limpia (desinstalar/reinstalar si el launcher cachea el anterior).
+- Verificar que el fondo del tablero llega a ambos bordes de la pantalla, en celular y tablet.
+- Agregar varias rutinas (scroll largo) y confirmar que el mosaico se repite sin cortes ni espacios en blanco.
