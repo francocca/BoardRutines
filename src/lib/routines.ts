@@ -17,6 +17,7 @@ export type RoutineInput = {
   time: string;
   color: RoutineColorKey;
   days: number[];
+  photoUri?: string;
 };
 
 export type RoutineDefinition = RoutineInput & {
@@ -42,9 +43,10 @@ export async function createRoutine(
   values: RoutineInput
 ): Promise<string> {
   const ref = doc(collection(getFirestore(), 'routines'));
-  // Solo los campos declarados en RoutineInput — el objeto que llega desde
-  // el formulario puede traer photoUri (undefined si no se eligió imagen),
-  // y Firestore rechaza valores undefined en un documento.
+  // Solo los campos declarados explícitamente — el objeto que llega desde
+  // el formulario puede traer photoUri undefined si no se eligió imagen,
+  // y Firestore rechaza valores undefined en un documento, así que se
+  // agrega solo cuando sí hay una imagen elegida.
   await setDoc(ref, {
     familyId,
     childId,
@@ -52,6 +54,7 @@ export async function createRoutine(
     time: values.time,
     color: values.color,
     days: values.days,
+    ...(values.photoUri ? { photoUri: values.photoUri } : {}),
   });
   return ref.id;
 }
@@ -62,6 +65,7 @@ export async function updateRoutineDefinition(routineId: string, values: Routine
     time: values.time,
     color: values.color,
     days: values.days,
+    ...(values.photoUri ? { photoUri: values.photoUri } : {}),
   });
 }
 
