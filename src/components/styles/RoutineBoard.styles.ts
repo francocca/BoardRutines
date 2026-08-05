@@ -47,7 +47,6 @@ export const styles = StyleSheet.create({
   },
   glow: {
     position: 'absolute',
-    borderRadius: Radius.pill,
   },
   ribbon: {
     position: 'absolute',

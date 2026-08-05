@@ -14,6 +14,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Celebration } from '@/components/Celebration';
 import { Palette, Radius } from '@/constants/theme';
 import { useScreenMetrics } from '@/hooks/useScreenMetrics';
+import { pickTaskEmoji } from '@/lib/taskIcon';
 import { Routine, useAppStore } from '@/store/useAppStore';
 
 import { styles } from './styles/RoutineBoard.styles';
@@ -42,7 +43,7 @@ function clamp(value: number, min: number, max: number) {
  */
 function computeSizes(availableWidth: number) {
   const boardWidth = Math.max(240, availableWidth);
-  const nodeSize = clamp(boardWidth * (64 / 300), 56, 96);
+  const nodeSize = clamp(boardWidth * (80 / 300), 70, 116);
   const s = nodeSize / 64;
   const nodeR = nodeSize / 2;
   const margin = 56 * s;
@@ -57,6 +58,7 @@ function computeSizes(availableWidth: number) {
     topPad: 56 * s,
     bottomPad: 40 * s,
     borderWidth: 4 * s,
+    nodeRadius: Radius.pill,
     glowInset: 12 * s,
     glowExtra: 24 * s,
     shineLeft: 8 * s,
@@ -64,7 +66,7 @@ function computeSizes(availableWidth: number) {
     shineW: 18 * s,
     shineH: 12 * s,
     shineRadius: 8 * s,
-    emojiSize: 27 * s,
+    emojiSize: nodeSize * 0.72,
     badgeSize: 16 * s,
     ribbonTop: nodeSize + 4 * s,
     ribbonLeftOffset: -20 * s,
@@ -81,7 +83,11 @@ function computeSizes(availableWidth: number) {
     actionButtonBorderWidth: 1 * s,
     actionIconSize: 12 * s,
     avatarFontSize: 40 * s,
-    avatarLift: 24 * s,
+    // Centra el avatar en el punto medio entre la esquina inferior
+    // izquierda del nodo y la esquina superior izquierda del ribbon, para
+    // que tape lo menos posible la imagen de la tarea.
+    avatarWrapperDX: -(2 * nodeR + 10 * s),
+    avatarWrapperDY: 2 * s,
     pathStrokeOuter: 14 * s,
     pathStrokeInner: 7 * s,
     pathDash: `${2 * s} ${16 * s}`,
@@ -190,8 +196,8 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
   }, [currentIndex, avatarX, avatarY, colLeft, colRight, topPad, rowHeight]);
 
   const avatarPositionStyle = useAnimatedStyle(() => ({
-    left: avatarX.value - nodeR,
-    top: avatarY.value - nodeR - sizes.avatarLift,
+    left: avatarX.value + sizes.avatarWrapperDX,
+    top: avatarY.value + sizes.avatarWrapperDY,
   }));
 
   const avatarHopStyle = useAnimatedStyle(() => ({
@@ -319,6 +325,7 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
                     top: -sizes.glowInset,
                     width: sizes.nodeSize + sizes.glowExtra,
                     height: sizes.nodeSize + sizes.glowExtra,
+                    borderRadius: sizes.nodeRadius + sizes.glowInset,
                   },
                 ]}
                 from={{ opacity: 0.55, scale: 1 }}
@@ -337,7 +344,7 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
                 {
                   width: sizes.nodeSize,
                   height: sizes.nodeSize,
-                  borderRadius: Radius.pill,
+                  borderRadius: sizes.nodeRadius,
                   borderWidth: sizes.borderWidth,
                   backgroundColor: nodeSoft,
                   borderColor: nodeAccent,
@@ -360,7 +367,9 @@ export function RoutineBoard({ routines, isParent, onToggle }: Props) {
               {routine.photoUri ? (
                 <Image source={{ uri: routine.photoUri }} style={styles.photo} />
               ) : (
-                <Text style={{ fontSize: sizes.emojiSize }}>🧒</Text>
+                <Text style={{ fontSize: sizes.emojiSize }}>
+                  {pickTaskEmoji(routine.name, routine.id)}
+                </Text>
               )}
               {state === 'locked' && (
                 <Text style={{ position: 'absolute', fontSize: sizes.badgeSize }}>🔒</Text>

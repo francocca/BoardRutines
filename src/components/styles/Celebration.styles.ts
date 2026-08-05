@@ -11,11 +11,14 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 10,
   },
-  particle: {
-    position: 'absolute',
-    fontSize: 20,
-  },
-  animal: {
+  star: {
     fontSize: 40,
+  },
+  glow: {
+    position: 'absolute',
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: '#FFE9A8',
   },
 });
